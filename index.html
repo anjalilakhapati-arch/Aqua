@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#145b82">
+<title>Filter Jar Distribution</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--blue:#145b82;--light:#eaf4f9;--ink:#173042;--muted:#607786;--line:#d8e4ea;--green:#16835d;--red:#b54141}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--blue);color:white;padding:18px max(16px,calc((100% - 1100px)/2));}
+header h1{font-size:21px;margin:0 0 4px}header p{margin:0;opacity:.88;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px 40px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:0 2px 8px #18384a0a}
+.card span{display:block;color:var(--muted);font-size:12px}.card strong{display:block;font-size:23px;margin-top:5px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+button,.btn{border:0;border-radius:9px;padding:10px 13px;background:var(--blue);color:white;font-weight:600;cursor:pointer}
+button.secondary{background:var(--light);color:var(--blue)}button.danger{background:#fff0f0;color:var(--red)}
+.tab.active{background:#0d405d}.panel h2{font-size:17px;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:600}
+input,select,textarea{display:block;width:100%;padding:10px;margin-top:5px;border:1px solid #cbd9e1;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.tablewrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f0f6f9;color:#476273}
+.hidden{display:none}.hint{color:var(--muted);font-size:12px;line-height:1.5}.toolbar{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+@media(max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){.grid{grid-template-columns:1fr}.card strong{font-size:20px}}
+</style>
+</head>
+<body>
+<header><h1>Filter Jar Distribution</h1><p>Customer, delivery, stock and payment tracking</p></header>
+<main>
+<section class="cards">
+ <div class="card"><span>Total jars distributed</span><strong id="totalOut">0</strong></div>
+ <div class="card"><span>Empty jars returned</span><strong id="totalReturn">0</strong></div>
+ <div class="card"><span>Payments received (₹)</span><strong id="received">0.00</strong></div>
+ <div class="card"><span>Pending amount (₹)</span><strong id="pending">0.00</strong></div>
+</section>
+<div class="tabs">
+ <button class="tab active" data-tab="entry">New Entry</button>
+ <button class="tab secondary" data-tab="records">Distribution Records</button>
+ <button class="tab secondary" data-tab="customers">Customers</button>
+ <button class="tab secondary" data-tab="stock">Stock & Backup</button>
+</div>
+<section id="entry" class="panel">
+ <h2>Add distribution entry</h2>
+ <form id="entryForm">
+ <div class="grid">
+  <label>Date<input id="date" type="date" required></label>
+  <label>Customer name<input id="customer" list="customerList" required placeholder="Customer / shop name"><datalist id="customerList"></datalist></label>
+  <label>Contact number<input id="phone" type="tel" placeholder="Mobile number"></label>
+  <label>Delivery location<input id="location" placeholder="Area / address"></label>
+  <label>Jar type / size<input id="jarType" value="20 Litre" placeholder="e.g. 20 Litre"></label>
+  <label>Jars distributed<input id="qty" type="number" min="0" step="1" value="1" required></label>
+  <label>Empty jars returned<input id="returned" type="number" min="0" step="1" value="0" required></label>
+  <label>Amount (₹)<input id="amount" type="number" min="0" step="0.01" value="0"></label>
+  <label>Payment status<select id="status"><option>Paid</option><option>Pending</option><option>Partial</option></select></label>
+  <label>Remarks<input id="remarks" placeholder="Optional notes"></label>
+ </div>
+ <div class="actions"><button type="submit">Save Entry</button><button type="reset" class="secondary">Clear</button></div>
+ </form>
+ <p class="hint">Entries are saved on this device/browser. Keep a backup regularly using the Stock & Backup tab.</p>
+</section>
+<section id="records" class="panel hidden">
+ <div class="toolbar"><h2>Distribution records</h2><input id="filter" placeholder="Search customer / date" style="max-width:260px"></div>
+ <div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Contact</th><th>Jar type</th><th>Distributed</th><th>Returned</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody id="recordRows"></tbody></table></div>
+</section>
+<section id="customers" class="panel hidden">
+ <h2>Customer list</h2>
+ <div class="grid">
+  <label>Customer name<input id="newName" placeholder="Name"></label>
+  <label>Contact number<input id="newPhone" placeholder="Mobile number"></label>
+  <label>Address / area<input id="newAddress" placeholder="Delivery address"></label>
+ </div>
+ <div class="actions"><button id="addCustomer">Add Customer</button></div>
+ <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Address</th><th></th></tr></thead><tbody id="customerRows"></tbody></table></div>
+</section>
+<section id="stock" class="panel hidden">
+ <h2>Stock & backup</h2>
+ <div class="grid">
+  <label>Opening full-jar stock<input id="openingStock" type="number" min="0" step="1" value="0"></label>
+  <label>New jars added<input id="addedStock" type="number" min="0" step="1" value="0"></label>
+ </div>
+ <p><b>Estimated full jars remaining: <span id="remaining">0</span></b></p>
+ <p class="hint">Calculated as opening stock + new jars added − jars distributed. Save the stock values on this device.</p>
+ <div class="actions"><button id="saveStock">Save Stock</button><button class="secondary" id="export">Export CSV</button><button class="secondary" id="backup">Download Backup</button><label class="btn secondary" style="display:inline-flex;align-items:center;cursor:pointer">Restore Backup<input id="restore" type="file" accept="application/json" hidden></label></div>
+ <p class="hint">For Android: open this app in Chrome and choose “Add to Home screen” from the browser menu. For desktop: use your browser’s install option if available.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let records=get('fj_records',[]), customers=get('fj_customers',[]), stock=get('fj_stock',{opening:0,added:0});
+const save=()=>{localStorage.setItem('fj_records',JSON.stringify(records));localStorage.setItem('fj_customers',JSON.stringify(customers));localStorage.setItem('fj_stock',JSON.stringify(stock));render()};
+const money=n=>(Number(n)||0).toFixed(2);
+$('date').value=new Date().toISOString().slice(0,10);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['entry','records','customers','stock'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));});
+$('entryForm').onsubmit=e=>{e.preventDefault();const r={id:Date.now(),date:$('date').value,customer:$('customer').value.trim(),phone:$('phone').value,location:$('location').value,jarType:$('jarType').value,qty:+$('qty').value,returned:+$('returned').value,amount:+$('amount').value,status:$('status').value,remarks:$('remarks').value};records.unshift(r);if(!customers.some(c=>c.name.toLowerCase()===r.customer.toLowerCase()))customers.push({name:r.customer,phone:r.phone,address:r.location});save();$('entryForm').reset();$('date').value=new Date().toISOString().slice(0,10);$('qty').value=1;$('returned').value=0;$('jarType').value='20 Litre';};
+$('addCustomer').onclick=()=>{let name=$('newName').value.trim();if(!name)return alert('Enter customer name');customers.push({name,phone:$('newPhone').value,address:$('newAddress').value});save();$('newName').value=$('newPhone').value=$('newAddress').value='';};
+$('filter').oninput=render;
+function render(){
+ const out=records.reduce((s,r)=>s+r.qty,0), ret=records.reduce((s,r)=>s+r.returned,0), received=records.filter(r=>r.status==='Paid').reduce((s,r)=>s+r.amount,0), pending=records.filter(r=>r.status!=='Paid').reduce((s,r)=>s+r.amount,0);
+ $('totalOut').textContent=out;$('totalReturn').textContent=ret;$('received').textContent=money(received);$('pending').textContent=money(pending);
+ const q=($('filter').value||'').toLowerCase();$('recordRows').innerHTML=records.filter(r=>(r.customer+' '+r.date).toLowerCase().includes(q)).map(r=>`<tr><td>${r.date}</td><td>${esc(r.customer)}</td><td>${esc(r.phone)}</td><td>${esc(r.jarType)}</td><td>${r.qty}</td><td>${r.returned}</td><td>₹${money(r.amount)}</td><td>${r.status}</td><td><button class="danger" onclick="delRecord(${r.id})">Delete</button></td></tr>`).join('');
+ $('customerRows').innerHTML=customers.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td><td><button class="danger" onclick="delCustomer(${i})">Delete</button></td></tr>`).join('');
+ $('customerList').innerHTML=customers.map(c=>`<option value="${esc(c.name)}">`).join('');
+ $('openingStock').value=stock.opening;$('addedStock').value=stock.added;$('remaining').textContent=Number(stock.opening)+Number(stock.added)-out;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.delRecord=id=>{if(confirm('Delete this entry?')){records=records.filter(r=>r.id!==id);save()}};
+window.delCustomer=i=>{if(confirm('Delete this customer?')){customers.splice(i,1);save()}};
+$('saveStock').onclick=()=>{stock={opening:+$('openingStock').value,added:+$('addedStock').value};save();};
+$('export').onclick=()=>{let cols=['date','customer','phone','location','jarType','qty','returned','amount','status','remarks'];let csv=[cols.join(','),...records.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('filter-jar-records.csv',csv,'text/csv')};
+$('backup').onclick=()=>download('filter-jar-backup.json',JSON.stringify({records,customers,stock},null,2),'application/json');
+$('restore').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.records)||!Array.isArray(d.customers))throw Error();records=d.records;customers=d.customers;stock=d.stock||{opening:0,added:0};save();alert('Backup restored')}catch{alert('Invalid backup file')}e.target.value=''};
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
